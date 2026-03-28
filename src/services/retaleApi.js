@@ -30,6 +30,8 @@ function safeMessage(payload, fallback) {
   return payload?.message || payload?.error || fallback;
 }
 
+const transactionDetailInflight = new Map();
+
 export async function getVendorToken({
   username = RETALE_USERNAME,
   password = RETALE_PASSWORD,
@@ -126,15 +128,32 @@ export async function fetchTransactionDetail({
     ...(contactNo ? { contact_no: contactNo } : {}),
   };
 
-  const res = await fetch(retaleUrl('/api/product-service/transactions/detail'), {
-    method: 'POST',
-    headers: buildAuthHeaders(token),
-    body: JSON.stringify(body),
+  const requestKey = JSON.stringify({
+    token: String(token || ''),
+    body,
   });
-
-  const data = await parseJson(res);
-  if (!res.ok) {
-    throw new Error(safeMessage(data, `Transaction detail failed (${res.status})`));
+  if (transactionDetailInflight.has(requestKey)) {
+    return transactionDetailInflight.get(requestKey);
   }
-  return data;
+
+  const requestPromise = (async () => {
+    const res = await fetch(retaleUrl('/api/product-service/transactions/detail'), {
+      method: 'POST',
+      headers: buildAuthHeaders(token),
+      body: JSON.stringify(body),
+    });
+
+    const data = await parseJson(res);
+    if (!res.ok) {
+      throw new Error(safeMessage(data, `Transaction detail failed (${res.status})`));
+    }
+    return data;
+  })();
+
+  transactionDetailInflight.set(requestKey, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    transactionDetailInflight.delete(requestKey);
+  }
 }

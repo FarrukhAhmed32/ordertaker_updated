@@ -3,11 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import backIcon from '../assets/img/back.png';
+import searchIcon from '../assets/img/search.png';
+import logo from '../assets/img/logo.png';
+import footerLogo from '../assets/img/footer_logo.png';
 import placeholderImg from '../assets/img/product-1.png';
 import { useCart } from '../context/CartContext';
 import { useSession } from '../context/SessionContext';
 import { fetchTransactionDetail, placeDraftOrder } from '../services/retaleApi';
-import { modalBackdrop, modalPanel, fadeUpItem, staggerContainer } from '../motion/variants';
+import { modalBackdrop, modalPanel, modalPanelBottom, fadeUpItem, staggerContainer } from '../motion/variants';
 
 function toNumber(value, fallback = 0) {
   const n = Number(value);
@@ -45,11 +48,37 @@ function parsePlacedTotals(draftResponse) {
 }
 
 function parseTransactionDetail(transactionResponse) {
-  const source =
+  const rawSource =
     transactionResponse?.data ||
     transactionResponse?.result ||
     transactionResponse?.transaction ||
     transactionResponse;
+  const source = Array.isArray(rawSource)
+    ? [...rawSource].sort((a, b) => {
+      const aDate = new Date(a?.transaction_date || a?.created_at || 0).getTime();
+      const bDate = new Date(b?.transaction_date || b?.created_at || 0).getTime();
+      if (aDate !== bDate) return bDate - aDate;
+      return toNumber(b?.id, 0) - toNumber(a?.id, 0);
+    })[0]
+    : rawSource;
+
+  if (!source || typeof source !== 'object') {
+    return {
+      id: null,
+      invoiceNo: '',
+      status: '',
+      transactionDate: '',
+      contactName: '',
+      contactNo: '',
+      locationName: '',
+      subtotal: 0,
+      tax: 0,
+      posCharge: 0,
+      total: 0,
+      lines: [],
+      payments: [],
+    };
+  }
 
   const lines = source?.sell_lines || source?.lines || [];
   const payments = source?.payment_lines || source?.payments || [];
@@ -75,8 +104,9 @@ export const OrderSummary = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { items, setLineQuantity, totals, clearCart } = useCart();
-  const { session, ensureSession, contactNo, customerName, setContactInfo } = useSession();
+  const { session, ensureSession, contactNo, customerName, setContactInfo, brandLogoUrl } = useSession();
   const [showModal, setShowModal] = useState(false);
+  const [showPayModal, setShowPayModal] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [loadingExistingOrder, setLoadingExistingOrder] = useState(false);
   const [placeError, setPlaceError] = useState('');
@@ -84,7 +114,6 @@ export const OrderSummary = () => {
   const [savedContactNo, setSavedContactNo] = useState(contactNo || '');
   const [savedCustomerName, setSavedCustomerName] = useState(customerName || '');
   const [lastPlaced, setLastPlaced] = useState(null);
-  const fetchedTxIdsRef = useRef(new Set());
   const loadingTxIdRef = useRef(null);
 
   const increaseQuantity = (lineId, current) => {
@@ -110,10 +139,15 @@ export const OrderSummary = () => {
   useEffect(() => {
     let ignore = false;
     async function loadByQuery() {
-      if (!requestedTransactionId) return;
+      if (!requestedTransactionId) {
+        if (!ignore) setLoadingExistingOrder(false);
+        return;
+      }
       const txIdKey = String(requestedTransactionId);
-      if (loadingTxIdRef.current === txIdKey) return;
-      if (fetchedTxIdsRef.current.has(txIdKey)) return;
+      if (loadingTxIdRef.current === txIdKey) {
+        if (!ignore) setLoadingExistingOrder(true);
+        return;
+      }
 
       loadingTxIdRef.current = txIdKey;
       setLoadingExistingOrder(true);
@@ -127,7 +161,6 @@ export const OrderSummary = () => {
         });
         const detail = parseTransactionDetail(txRaw);
         if (ignore) return;
-        fetchedTxIdsRef.current.add(txIdKey);
         setLastPlaced({
           transactionId: detail.id ?? requestedTransactionId,
           totals: {
@@ -181,14 +214,12 @@ export const OrderSummary = () => {
 
       let txDetail = null;
       if (transactionId != null) {
-        const txIdKey = String(transactionId);
         const txRaw = await fetchTransactionDetail({
           token: activeSession.accessToken,
           businessId: activeSession.businessId,
           transactionId,
         });
         txDetail = parseTransactionDetail(txRaw);
-        fetchedTxIdsRef.current.add(txIdKey);
       }
 
       setLastPlaced({
@@ -226,25 +257,53 @@ export const OrderSummary = () => {
   const detail = lastPlaced?.detail || null;
   const detailLines = Array.isArray(detail?.lines) ? detail.lines : [];
   const detailPayments = Array.isArray(detail?.payments) ? detail.payments : [];
+  const isPayFlowView = !hasCartItems && Boolean(lastPlaced);
+  const headerLogoSrc = brandLogoUrl || logo;
+
+  const splitTheBill = () => {
+    setShowPayModal(false);
+    // Placeholder flow for split bill until API flow is finalized.
+    alert('Split bill functionality coming soon!');
+  };
+
+  const payFullBill = () => {
+    setShowPayModal(false);
+    navigate('/payment_method');
+  };
 
   return (
     <>
       <motion.div
-        className="summary-theme-header d-flex align-items-center position-relative my-4 px-2"
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
+        className="menu-header"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.45 }}
       >
-        <motion.button
-          type="button"
-          onClick={goBack}
-          className="btn menu-header-btn position-absolute start-1 ps-4"
-          whileTap={{ scale: 0.95 }}
+        <div className="d-flex justify-content-between pt-3 px-3">
+          <motion.button type="button" onClick={goBack} className="btn menu-header-btn" whileTap={{ scale: 0.95 }}>
+            <img src={backIcon} alt="" />
+          </motion.button>
+          <motion.button type="button" className="btn menu-header-btn" whileTap={{ scale: 0.95 }}>
+            <img src={searchIcon} alt="" />
+          </motion.button>
+        </div>
+        <motion.div
+          className="menu-header-logo ms-3"
+          initial={{ opacity: 0, y: 18, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 0.12, type: 'spring', stiffness: 260, damping: 22 }}
         >
-          <img src={backIcon} alt="" />
-        </motion.button>
-        <h1 className="summary-theme-title display-6 fw-semibold mb-0 mx-auto">Order Summary</h1>
+          <img src={headerLogoSrc} alt="" className="menu-logo" onError={(e) => { e.target.src = logo; }} />
+        </motion.div>
       </motion.div>
+
+      {/* <motion.div
+        className="container my-5 pt-3 text-center"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05, duration: 0.35 }}
+      >
+      </motion.div> */}
 
       {!hasCartItems ? (
         <div
@@ -255,7 +314,7 @@ export const OrderSummary = () => {
           }}
         >
           {loadingExistingOrder ? (
-            <p className="text-secondary mb-0">Loading order...</p>
+            <p className="text-secondary mb-0">Loading, please wait...</p>
           ) : lastPlaced ? (
             null
           ) : (
@@ -571,6 +630,38 @@ export const OrderSummary = () => {
         </div>
       )}
 
+      {isPayFlowView && (
+        <>
+          <motion.div
+            className="d-flex justify-content-center text-secondary align-items-center mt-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25 }}
+          >
+            Pay securely with
+            <img src={footerLogo} alt="" className="ms-2" />
+          </motion.div>
+
+          <div className="container px-5 my-4 text-center">
+            <p className="text-secondary small">
+              I accept the General terms of use and the Privacy Policy and can start using retale now.
+            </p>
+          </div>
+
+          <div className="container px-4 mb-5 pb-4">
+            <motion.button
+              type="button"
+              className="modal-btn text-center py-3 fs-5 w-100"
+              onClick={() => setShowPayModal(true)}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              Pay Or Split Bill
+            </motion.button>
+          </div>
+        </>
+      )}
+
       <AnimatePresence>
         {showModal && (
           <motion.div
@@ -620,6 +711,57 @@ export const OrderSummary = () => {
                 >
                   Ok
                 </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPayModal && (
+          <motion.div
+            className="modal-backdrop-ui modal-backdrop-bottom"
+            role="presentation"
+            variants={modalBackdrop}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            onClick={() => setShowPayModal(false)}
+          >
+            <motion.div
+              className="modal-panel-ui"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pay-bill-modal-title"
+              variants={modalPanelBottom}
+              initial="hidden"
+              animate="visible"
+              exit="hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-body p-4 pb-5">
+                <div className="mx-auto rounded-pill bg-secondary bg-opacity-10 mb-3" style={{ width: 40, height: 5 }} />
+                <h5 id="pay-bill-modal-title" className="modal-title text-start mb-4 fs-2 fw-semibold">
+                  Pay Your Bill
+                </h5>
+                <div className="d-grid gap-3 mb-2">
+                  <motion.button
+                    type="button"
+                    className="modal-btn fs-5 py-3"
+                    onClick={splitTheBill}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    Split The Bill
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    className="modal-btn fs-5 py-3"
+                    onClick={payFullBill}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    Pay Full Bill
+                  </motion.button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
