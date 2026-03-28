@@ -54,6 +54,6 @@
  */
 
 export const RETALE_MENU_API_FIELDS = Object.freeze({
-  categories: ['categories', 'Categories', 'data.categories'],
-  products: ['products', 'Products', 'data.products'],
+  categories: ['data.categories', 'categories', 'Categories'],
+  products: ['data.products', 'products', 'Products'],
 });

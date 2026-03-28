@@ -35,6 +35,17 @@ body{
     min-height: 100dvh;
 }
 
+.app-route-fallback {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(165deg, #fff5f5 0%, #ffffff 45%, #faf8f8 100%);
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
 .login_main{
     min-height: 100vh;
     min-height: 100dvh;

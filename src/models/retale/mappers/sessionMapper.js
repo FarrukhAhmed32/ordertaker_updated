@@ -22,6 +22,32 @@ function pickFirst(raw, paths, fallback) {
   return fallback;
 }
 
+function hasModifierRows(product) {
+  const sets = Array.isArray(product?.modifier_sets) ? product.modifier_sets : [];
+  return sets.some((set) => {
+    const rows = set?.rows ?? set?.modifiers ?? set?.modifier_rows ?? [];
+    return Array.isArray(rows) && rows.length > 0;
+  });
+}
+
+function pickBestProducts(raw, paths) {
+  const candidates = paths
+    .map((p) => getByPath(raw, p))
+    .filter((value) => Array.isArray(value));
+
+  if (!candidates.length) return [];
+  if (candidates.length === 1) return candidates[0];
+
+  return candidates
+    .slice()
+    .sort((a, b) => {
+      const aScore = a.reduce((count, item) => count + (hasModifierRows(item) ? 1 : 0), 0);
+      const bScore = b.reduce((count, item) => count + (hasModifierRows(item) ? 1 : 0), 0);
+      if (aScore !== bScore) return bScore - aScore;
+      return b.length - a.length;
+    })[0];
+}
+
 /**
  * Map token + menu JSON into AppSession.
  * @param {{ accessToken: string, tokenExpiry?: string|null, menuResponse: any, businessId?: number, locationId?: number, contactNo?: string, customerName?: string }} payload
@@ -30,7 +56,7 @@ function pickFirst(raw, paths, fallback) {
 export function mapTokenAndMenuToSession(payload) {
   const menuResponse = payload?.menuResponse ?? {};
   const categories = pickFirst(menuResponse, RETALE_MENU_API_FIELDS.categories, []);
-  const products = pickFirst(menuResponse, RETALE_MENU_API_FIELDS.products, []);
+  const products = pickBestProducts(menuResponse, RETALE_MENU_API_FIELDS.products);
   const businessName =
     menuResponse?.business?.name ??
     menuResponse?.business_name ??

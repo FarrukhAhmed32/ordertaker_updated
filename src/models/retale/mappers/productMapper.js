@@ -14,7 +14,7 @@ function toStringId(value, fallback = '') {
 }
 
 function pickModifiers(rawSet) {
-  const rows = rawSet?.modifiers ?? rawSet?.modifier_rows ?? [];
+  const rows = rawSet?.modifiers ?? rawSet?.modifier_rows ?? rawSet?.rows ?? [];
   return (Array.isArray(rows) ? rows : [])
     .map((row) => {
       const variationId = num(row?.variation_id ?? row?.id, NaN);
@@ -22,7 +22,7 @@ function pickModifiers(rawSet) {
       return {
         variation_id: variationId,
         name: row?.name != null ? String(row.name) : 'Modifier',
-        price: num(row?.unit_price ?? row?.sell_price_inc_tax, 0),
+        price: num(row?.unit_price ?? row?.sell_price_inc_tax ?? row?.default_sell_price, 0),
       };
     })
     .filter(Boolean);
@@ -79,7 +79,7 @@ export function mapApiProductToMenuProduct(raw) {
     price,
     category: raw.category_id != null ? String(raw.category_id) : '',
     categoryName,
-    image: resolveMenuProductImage(raw.product_image),
+    image: resolveMenuProductImage(raw.product_image ?? raw.image),
     description: raw.description != null ? String(raw.description) : categoryName,
     sub_sku: raw.sub_sku != null ? String(raw.sub_sku) : undefined,
     variation: raw.variation != null ? String(raw.variation) : undefined,

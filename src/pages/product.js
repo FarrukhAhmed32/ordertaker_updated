@@ -41,6 +41,18 @@ export const Product = () => {
     hydrateProduct();
   }, [hydrateProduct]);
 
+  useEffect(() => {
+    if (!selectedProduct) return;
+    // Debug payload from menu -> product detail for modifier verification.
+    // eslint-disable-next-line no-console
+    console.log('[Product Detail] selectedProduct:', selectedProduct);
+  }, [selectedProduct]);
+
+  useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.log('[Product Detail] selectedModifiers:', selectedModifiers);
+  }, [selectedModifiers]);
+
   const increaseQuantity = () => setQuantity((prev) => prev + 1);
   const decreaseQuantity = () => setQuantity((prev) => Math.max(1, prev - 1));
 

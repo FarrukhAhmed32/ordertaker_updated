@@ -15,7 +15,7 @@ export function AnimatedLayout() {
     : pageTransition;
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="sync">
       <motion.div
         key={location.pathname}
         className="app-page-shell"
