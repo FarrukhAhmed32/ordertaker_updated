@@ -4,13 +4,13 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
-import { BrowserRouter } from "react-router-dom"; // ✅ ADD
+import { BrowserRouter } from "react-router-dom";
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 root.render(
   <React.StrictMode>
-    <BrowserRouter basename="/react"> {/* ✅ IMPORTANT */}
+    <BrowserRouter basename="/react">
       <App />
     </BrowserRouter>
   </React.StrictMode>

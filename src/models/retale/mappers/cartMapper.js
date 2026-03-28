@@ -28,6 +28,15 @@ export function menuProductToCartAddPayload(product, quantity) {
     image: product.image ?? null,
     categoryName: product.categoryName || '',
     description: product.description || '',
+    note: product.note || '',
+    modifiers: (Array.isArray(product.modifiers) ? product.modifiers : [])
+      .map((m) => ({
+        variation_id: num(m?.variation_id, NaN),
+        name: m?.name != null ? String(m.name) : 'Modifier',
+        quantity: Math.max(1, num(m?.quantity, 1)),
+        unit_price: num(m?.unit_price ?? m?.price, 0),
+      }))
+      .filter((m) => Number.isFinite(m.variation_id)),
     quantity: qty,
   };
 }

@@ -9,6 +9,22 @@
  */
 
 /**
+ * @typedef {Object} MenuModifierOption
+ * @property {number} variation_id
+ * @property {string} name
+ * @property {number} price
+ */
+
+/**
+ * @typedef {Object} MenuModifierSet
+ * @property {string} id
+ * @property {string} name
+ * @property {number} min
+ * @property {number} max
+ * @property {MenuModifierOption[]} options
+ */
+
+/**
  * @typedef {Object} MenuProduct
  * @property {number} product_id
  * @property {number} variation_id
@@ -20,6 +36,7 @@
  * @property {string} description
  * @property {string} [sub_sku]
  * @property {string} [variation]
+ * @property {MenuModifierSet[]} [modifier_sets]
  */
 
 /**
@@ -28,8 +45,12 @@
  * @property {string} accessToken
  * @property {string|null} tokenExpiry
  * @property {string} businessName
+ * @property {number} businessId
+ * @property {number} locationId
  * @property {string|null} locationName
  * @property {string|null} locationLandmark
+ * @property {string} contactNo
+ * @property {string} customerName
  * @property {MenuCategory[]} categories
  * @property {MenuProduct[]} products
  * @property {string|null} brandLogoUrl
@@ -45,6 +66,8 @@
  * @property {string|null} [image]
  * @property {string} [categoryName]
  * @property {string} [description]
+ * @property {string} [note]
+ * @property {{ variation_id: number, name: string, quantity: number, unit_price: number }[]} [modifiers]
  * @property {number} quantity
  */
 
@@ -59,6 +82,8 @@
  * @property {string|null} [image]
  * @property {string} [categoryName]
  * @property {string} [description]
+ * @property {string} [note]
+ * @property {{ variation_id: number, name: string, quantity: number, unit_price: number }[]} [modifiers]
  * @property {number} quantity
  */
 

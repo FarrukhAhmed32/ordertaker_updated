@@ -6,14 +6,16 @@ import menuBanner from '../assets/img/menu_banner.png';
 import placeholderImg from '../assets/img/product-1.png';
 import { useCart } from '../context/CartContext';
 import { menuProductToCartAddPayload } from '../models';
-import { fadeUpItem, staggerContainer } from '../motion/variants';
+import { fadeUpItem, modalBackdrop, modalPanelBottom, staggerContainer } from '../motion/variants';
 
 export const Product = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [selectedVegetable, setSelectedVegetable] = useState('egg');
+  const [note, setNote] = useState('');
+  const [selectedModifiers, setSelectedModifiers] = useState({});
+  const [isModifierModalOpen, setIsModifierModalOpen] = useState(false);
   const [imageSrc, setImageSrc] = useState(menuBanner);
 
   const hydrateProduct = useCallback(() => {
@@ -39,27 +41,43 @@ export const Product = () => {
     hydrateProduct();
   }, [hydrateProduct]);
 
-  const increaseQuantity = () => {
-    setQuantity((prev) => prev + 1);
-  };
+  const increaseQuantity = () => setQuantity((prev) => prev + 1);
+  const decreaseQuantity = () => setQuantity((prev) => Math.max(1, prev - 1));
 
-  const decreaseQuantity = () => {
-    if (quantity > 1) {
-      setQuantity((prev) => prev - 1);
-    }
+  const setModifierQuantity = (option, nextQty) => {
+    const qty = Math.max(0, Number(nextQty) || 0);
+    setSelectedModifiers((prev) => {
+      const next = { ...prev };
+      if (qty < 1) {
+        delete next[option.variation_id];
+        return next;
+      }
+      next[option.variation_id] = {
+        variation_id: option.variation_id,
+        name: option.name,
+        quantity: qty,
+        unit_price: Number(option.price) || 0,
+      };
+      return next;
+    });
   };
 
   const handleAddToCart = () => {
     if (!selectedProduct) return;
-    const payload = menuProductToCartAddPayload(selectedProduct, quantity);
+    const payload = menuProductToCartAddPayload(
+      {
+        ...selectedProduct,
+        note,
+        modifiers: Object.values(selectedModifiers),
+      },
+      quantity
+    );
     if (!payload) return;
     addToCart(payload);
-    navigate('/order_summary');
-  };
-
-  const goBack = () => {
     navigate('/order_menu');
   };
+
+  const goBack = () => navigate('/order_menu');
 
   if (!selectedProduct) {
     return (
@@ -69,7 +87,7 @@ export const Product = () => {
           animate={{ scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
         />
-        <p className="text-secondary mb-2">Loading your dish…</p>
+        <p className="text-secondary mb-2">Loading your dish...</p>
         <button type="button" className="btn btn-link" onClick={goBack}>
           Back to menu
         </button>
@@ -77,11 +95,15 @@ export const Product = () => {
     );
   }
 
-  const canAddToCart =
-    selectedProduct.product_id != null && selectedProduct.variation_id != null;
-
-  const displayPrice = Number(selectedProduct.price);
-  const safePrice = Number.isFinite(displayPrice) ? displayPrice : 0;
+  const canAddToCart = selectedProduct.product_id != null && selectedProduct.variation_id != null;
+  const basePrice = Number.isFinite(Number(selectedProduct.price)) ? Number(selectedProduct.price) : 0;
+  const modifierSets = Array.isArray(selectedProduct.modifier_sets) ? selectedProduct.modifier_sets : [];
+  const selectedModifierRows = Object.values(selectedModifiers);
+  const modifierTotal = selectedModifierRows.reduce(
+    (sum, row) => sum + ((Number(row.unit_price) || 0) * (Number(row.quantity) || 0)),
+    0
+  );
+  const finalUnitPrice = basePrice + modifierTotal;
 
   return (
     <>
@@ -128,45 +150,53 @@ export const Product = () => {
       >
         <motion.div variants={fadeUpItem} className="flex-grow-1">
           <h4 className="fw-semibold">{selectedProduct.name}</h4>
-          <p className="text-secondary mb-0">
-            {selectedProduct.description || selectedProduct.categoryName || ' '}
-          </p>
+          <p className="text-secondary mb-0">{selectedProduct.description || selectedProduct.categoryName || ' '}</p>
         </motion.div>
         <motion.div variants={fadeUpItem}>
-          <h4 className="red-text fw-bold mb-0">Rs.{safePrice}</h4>
+          <h4 className="red-text fw-bold mb-0">Rs.{finalUnitPrice}</h4>
         </motion.div>
       </motion.div>
 
-      <motion.div
-        className="container my-4 px-4"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1, duration: 0.35 }}
-      >
-        <div className="product-section-title mb-3">Vegetables</div>
-        <motion.div
-          className="form-check p-3 rounded-3"
-          style={{ background: 'rgba(255, 90, 90, 0.06)' }}
-          whileTap={{ scale: 0.99 }}
-        >
-          <input
-            className="form-check-input border-dark"
-            type="radio"
-            name="vegetableOption"
-            id="eggOption"
-            checked={selectedVegetable === 'egg'}
-            onChange={() => setSelectedVegetable('egg')}
-          />
-          <label className="form-check-label ms-1" htmlFor="eggOption">
-            Egg
-          </label>
-        </motion.div>
+      <motion.div className="container my-4 px-4" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <div className="product-section-title mb-0">Modifiers</div>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+            onClick={() => setIsModifierModalOpen(true)}
+            disabled={!modifierSets.length}
+          >
+            {modifierSets.length ? 'Choose' : 'Not available'}
+          </button>
+        </div>
+        {selectedModifierRows.length > 0 ? (
+          <div className="small text-secondary">
+            {selectedModifierRows.map((modifier) => (
+              <div key={modifier.variation_id}>
+                {modifier.quantity} x {modifier.name} (+Rs.{modifier.unit_price})
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="small text-secondary">No modifiers selected.</div>
+        )}
+      </motion.div>
+
+      <motion.div className="container my-4 px-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="product-section-title mb-2">Note (optional)</div>
+        <textarea
+          className="form-control rounded-3"
+          rows={2}
+          placeholder="Special instructions, e.g. Less spicy"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
       </motion.div>
 
       <div className="d-flex justify-content-center my-4">
         <div className="qty-btn">
           <motion.button type="button" onClick={decreaseQuantity} whileTap={{ scale: 0.9 }}>
-            −
+            -
           </motion.button>
           <AnimatePresence mode="wait">
             <motion.span
@@ -187,9 +217,7 @@ export const Product = () => {
       </div>
 
       {!canAddToCart && (
-        <p className="text-center text-danger small px-4 mb-2">
-          This item is missing product data. Open it again from the menu.
-        </p>
+        <p className="text-center text-danger small px-4 mb-2">This item is missing product data. Open it again from the menu.</p>
       )}
 
       <div className="bottom-cart-button">
@@ -204,6 +232,69 @@ export const Product = () => {
           Add To Cart
         </motion.button>
       </div>
+
+      <AnimatePresence>
+        {isModifierModalOpen && (
+          <motion.div
+            className="modal-backdrop-ui modal-backdrop-bottom"
+            role="presentation"
+            variants={modalBackdrop}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            onClick={() => setIsModifierModalOpen(false)}
+          >
+            <motion.div
+              className="modal-panel-ui"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="modifier-modal-title"
+              variants={modalPanelBottom}
+              initial="hidden"
+              animate="visible"
+              exit="hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-body p-4 pb-5">
+                <div className="mx-auto rounded-pill bg-secondary bg-opacity-10 mb-3" style={{ width: 40, height: 5 }} />
+                <h3 id="modifier-modal-title" className="modal-title fw-bold mb-3">
+                  Select Modifiers
+                </h3>
+                {modifierSets.length === 0 && <p className="text-secondary small mb-4">No modifiers found for this item.</p>}
+                {modifierSets.map((set) => (
+                  <div key={set.id} className="mb-4">
+                    <p className="mb-1 fw-semibold">{set.name}</p>
+                    <p className="small text-secondary mb-2">{set.max > 0 ? `Select up to ${set.max}` : 'Select as needed'}</p>
+                    {(set.options || []).map((option) => {
+                      const qty = selectedModifiers[option.variation_id]?.quantity || 0;
+                      return (
+                        <div key={option.variation_id} className="d-flex align-items-center justify-content-between py-2 border-bottom">
+                          <div>
+                            <div className="fw-medium">{option.name}</div>
+                            <div className="small text-secondary">+Rs.{option.price}</div>
+                          </div>
+                          <div className="qty-btn py-2 px-3">
+                            <button type="button" onClick={() => setModifierQuantity(option, qty - 1)}>
+                              -
+                            </button>
+                            <span className="qty-number">{qty}</span>
+                            <button type="button" onClick={() => setModifierQuantity(option, qty + 1)}>
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+                <button type="button" className="modal-btn text-center py-3 fs-5" onClick={() => setIsModifierModalOpen(false)}>
+                  Done
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

@@ -1,86 +1,70 @@
-import { retaleAssetUrl } from '../../../config/retale';
-import { RETALE_LOGIN_API_FIELDS } from '../apiTypes';
+import {
+  RETALE_BUSINESS_ID,
+  RETALE_DEFAULT_CONTACT_NO,
+  RETALE_DEFAULT_CUSTOMER_NAME,
+  RETALE_LOCATION_ID,
+} from '../../../config/retale';
+import { RETALE_MENU_API_FIELDS } from '../apiTypes';
 import { mapApiCategoriesToMenu } from './categoryMapper';
 import { mapApiProductsToMenu } from './productMapper';
 
-/** @typedef {import('../apiTypes').RetaleLoginApiResponse} RetaleLoginApiResponse */
 /** @typedef {import('../domainTypes').AppSession} AppSession */
 
-/**
- * Pick nested user object — change key if API renames `User`.
- * @param {RetaleLoginApiResponse} raw
- */
-function pickUser(raw) {
-  return raw?.[RETALE_LOGIN_API_FIELDS.user] ?? raw?.user ?? null;
+function getByPath(obj, path) {
+  return path.split('.').reduce((acc, key) => (acc && acc[key] != null ? acc[key] : undefined), obj);
 }
 
-function pickCategories(raw) {
-  return raw?.[RETALE_LOGIN_API_FIELDS.categories] ?? raw?.categories ?? [];
-}
-
-function pickProducts(raw) {
-  return raw?.[RETALE_LOGIN_API_FIELDS.products] ?? raw?.products ?? [];
-}
-
-/**
- * Brand / invoice logo path from login envelope.
- * Adjust if API moves `color_logo` or business.logo format.
- * @param {RetaleLoginApiResponse} raw
- * @param {import('../apiTypes').RetaleApiUser|null} user
- */
-function pickBrandLogoPath(raw, user) {
-  const fromRoot = raw?.color_logo ?? raw?.colorLogo;
-  if (fromRoot) return String(fromRoot).trim();
-
-  const business = user?.business;
-  const logo = business?.logo;
-  if (typeof logo === 'string' && logo.includes(',')) {
-    const second = logo.split(',')[1];
-    return second ? second.trim() : null;
+function pickFirst(raw, paths, fallback) {
+  for (const p of paths) {
+    const value = getByPath(raw, p);
+    if (value != null) return value;
   }
-  return null;
+  return fallback;
 }
 
 /**
- * Primary business location — adjust if API returns a different default.
- * @param {import('../apiTypes').RetaleApiBusiness|undefined} business
- */
-function pickPrimaryLocation(business) {
-  const locations = business?.locations;
-  if (!Array.isArray(locations) || locations.length === 0) return null;
-  return locations[0];
-}
-
-/**
- * Map full login JSON → AppSession for the client app.
- * Single entry point: when the API contract changes, update this file (+ field keys in apiTypes).
- * @param {RetaleLoginApiResponse} raw
+ * Map token + menu JSON into AppSession.
+ * @param {{ accessToken: string, tokenExpiry?: string|null, menuResponse: any, businessId?: number, locationId?: number, contactNo?: string, customerName?: string }} payload
  * @returns {AppSession}
  */
-export function mapLoginApiResponseToSession(raw) {
-  const user = pickUser(raw);
-  const token = user?.access_token ?? user?.accessToken;
-  if (!token) {
-    throw new Error('Invalid login response: missing token');
-  }
-
-  const business = user?.business || {};
-  const location = pickPrimaryLocation(business);
-
-  const logoPath = pickBrandLogoPath(raw, user);
+export function mapTokenAndMenuToSession(payload) {
+  const menuResponse = payload?.menuResponse ?? {};
+  const categories = pickFirst(menuResponse, RETALE_MENU_API_FIELDS.categories, []);
+  const products = pickFirst(menuResponse, RETALE_MENU_API_FIELDS.products, []);
+  const businessName =
+    menuResponse?.business?.name ??
+    menuResponse?.business_name ??
+    menuResponse?.data?.business_name ??
+    'Restaurant';
+  const locationName =
+    menuResponse?.location?.name ??
+    menuResponse?.location_name ??
+    menuResponse?.data?.location_name ??
+    null;
+  const locationLandmark =
+    menuResponse?.location?.landmark ??
+    menuResponse?.location_landmark ??
+    menuResponse?.data?.location_landmark ??
+    null;
+  const brandLogoUrl =
+    menuResponse?.brand_logo ??
+    menuResponse?.color_logo ??
+    menuResponse?.business?.logo ??
+    menuResponse?.data?.brand_logo ??
+    null;
 
   return {
-    accessToken: String(token),
-    tokenExpiry: user?.token_expiry ?? user?.tokenExpiry ?? null,
-    businessName: business.name != null ? String(business.name) : 'Restaurant',
-    locationName: location?.name != null
-      ? String(location.name)
-      : location?.location_id != null
-        ? String(location.location_id)
-        : null,
-    locationLandmark: location?.landmark != null ? String(location.landmark) : null,
-    categories: mapApiCategoriesToMenu(pickCategories(raw)),
-    products: mapApiProductsToMenu(pickProducts(raw)),
-    brandLogoUrl: logoPath ? retaleAssetUrl(logoPath) : null,
+    accessToken: String(payload.accessToken),
+    tokenExpiry: payload.tokenExpiry ?? null,
+    businessName: String(businessName),
+    businessId: Number(payload.businessId ?? RETALE_BUSINESS_ID),
+    locationId: Number(payload.locationId ?? RETALE_LOCATION_ID),
+    locationName: locationName != null ? String(locationName) : null,
+    locationLandmark: locationLandmark != null ? String(locationLandmark) : null,
+    contactNo: String(payload.contactNo || RETALE_DEFAULT_CONTACT_NO),
+    customerName: String(payload.customerName || RETALE_DEFAULT_CUSTOMER_NAME),
+    categories: mapApiCategoriesToMenu(categories),
+    products: mapApiProductsToMenu(products),
+    brandLogoUrl: brandLogoUrl ? String(brandLogoUrl) : null,
   };
 }

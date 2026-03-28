@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { mapLoginApiResponseToSession } from '../models';
-import { loginRetale } from '../services/retaleApi';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { mapTokenAndMenuToSession } from '../models';
+import { fetchMenuCatalog, getVendorToken } from '../services/retaleApi';
 
 const SESSION_KEY = 'qrordertaking_session_v1';
+const CONTACT_KEY = 'qrordertaking_contact_v1';
 
 const SessionContext = createContext(null);
 
@@ -20,6 +21,7 @@ function readStoredSession() {
       }
     }
     if (!Array.isArray(parsed.products)) return null;
+    if (!Array.isArray(parsed.categories)) return null;
     return parsed;
   } catch {
     return null;
@@ -30,15 +32,39 @@ function writeStoredSession(session) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
+function readStoredContact() {
+  try {
+    const raw = sessionStorage.getItem(CONTACT_KEY);
+    if (!raw) return { contactNo: '', customerName: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      contactNo: String(parsed?.contactNo || ''),
+      customerName: String(parsed?.customerName || ''),
+    };
+  } catch {
+    return { contactNo: '', customerName: '' };
+  }
+}
+
+function writeStoredContact(contactNo, customerName) {
+  sessionStorage.setItem(
+    CONTACT_KEY,
+    JSON.stringify({
+      contactNo: String(contactNo || ''),
+      customerName: String(customerName || ''),
+    })
+  );
+}
+
 export function SessionProvider({ children }) {
   const [session, setSession] = useState(() => readStoredSession());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const inflight = useRef(null);
 
-  const ensureSession = useCallback(async () => {
+  const ensureSession = useCallback(async (options = {}) => {
     const cached = readStoredSession();
-    if (cached?.accessToken && Array.isArray(cached.products)) {
+    if (cached?.accessToken && Array.isArray(cached?.products)) {
       setSession(cached);
       setError(null);
       return cached;
@@ -51,8 +77,22 @@ export function SessionProvider({ children }) {
 
     inflight.current = (async () => {
       try {
-        const raw = await loginRetale();
-        const normalized = mapLoginApiResponseToSession(raw);
+        const storedContact = readStoredContact();
+        const contactNo = String(options.contactNo || cached?.contactNo || storedContact.contactNo || '');
+        const customerName = String(
+          options.customerName || cached?.customerName || storedContact.customerName || 'Walkin Guest'
+        );
+
+        const tokenPayload = await getVendorToken({ contactNo });
+        const menuPayload = await fetchMenuCatalog({ token: tokenPayload.accessToken });
+        const normalized = mapTokenAndMenuToSession({
+          accessToken: tokenPayload.accessToken,
+          menuResponse: menuPayload,
+          tokenExpiry: null,
+          contactNo,
+          customerName,
+        });
+        writeStoredContact(contactNo, customerName);
         writeStoredSession(normalized);
         setSession(normalized);
         return normalized;
@@ -75,9 +115,19 @@ export function SessionProvider({ children }) {
     return ensureSession();
   }, [ensureSession]);
 
-  useEffect(() => {
-    ensureSession().catch(() => {});
-  }, [ensureSession]);
+  const setContactInfo = useCallback((nextContactNo, nextCustomerName) => {
+    const stored = readStoredContact();
+    const contactNo = String(nextContactNo || stored.contactNo || '');
+    const customerName = String(nextCustomerName || stored.customerName || 'Walkin Guest');
+    writeStoredContact(contactNo, customerName);
+
+    setSession((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, contactNo, customerName };
+      writeStoredSession(next);
+      return next;
+    });
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -92,8 +142,13 @@ export function SessionProvider({ children }) {
       locationName: session?.locationName ?? '',
       locationLandmark: session?.locationLandmark ?? '',
       brandLogoUrl: session?.brandLogoUrl ?? null,
+      businessId: session?.businessId ?? null,
+      locationId: session?.locationId ?? null,
+      contactNo: session?.contactNo ?? readStoredContact().contactNo,
+      customerName: session?.customerName ?? readStoredContact().customerName,
+      setContactInfo,
     }),
-    [session, loading, error, ensureSession, refreshSession]
+    [session, loading, error, ensureSession, refreshSession, setContactInfo]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

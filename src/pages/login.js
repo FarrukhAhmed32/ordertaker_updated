@@ -1,11 +1,50 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import logo from '../assets/img/logo.png'
 import footer_logo from '../assets/img/footer_logo.png'
+import { useSession } from '../context/SessionContext'
 import { fadeUpItem, staggerContainer } from '../motion/variants'
 
 export const Login = () => {
+  const navigate = useNavigate()
+  const { contactNo, customerName, setContactInfo, ensureSession } = useSession()
+  const [phone, setPhone] = useState(contactNo || '')
+  const [touched, setTouched] = useState(false)
+  const [apiError, setApiError] = useState('')
+  const phoneDigits = phone.replace(/\D/g, '')
+  const canProceed = phoneDigits.length >= 10
+
+  const persistContact = () => {
+    setContactInfo(phoneDigits, customerName || 'Walkin Guest')
+  }
+
+  const handlePhoneChange = (value) => {
+    // Keep number input clean for downstream APIs and scanner flows
+    const cleaned = String(value || '').replace(/[^\d+]/g, '')
+    setPhone(cleaned)
+  }
+
+  const goTo = async (path) => {
+    setTouched(true)
+    setApiError('')
+    if (!canProceed) return
+    persistContact()
+    if (path === '/order_menu') {
+      try {
+        await ensureSession({
+          contactNo: phoneDigits,
+          customerName: customerName || 'Walkin Guest',
+        })
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Could not load menu'
+        setApiError(message)
+        return
+      }
+    }
+    navigate(path)
+  }
+
   return (
     <main className="px-4 pt-5 pb-5 text-center login_main position-relative">
       <motion.div
@@ -39,9 +78,21 @@ export const Login = () => {
             type="text"
             className="form-control py-3 px-3 login-textfield rounded-4"
             placeholder="Enter your phone number here"
+            value={phone}
+            onChange={(e) => handlePhoneChange(e.target.value)}
+            onBlur={persistContact}
+            inputMode="numeric"
             whileFocus={{ scale: 1.01 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
           />
+          {touched && !canProceed && (
+            <p className="text-danger small mt-2 mb-0 text-start">
+              Please enter a valid phone number to continue.
+            </p>
+          )}
+          {apiError && (
+            <p className="text-danger small mt-2 mb-0 text-start">{apiError}</p>
+          )}
         </motion.div>
 
         <motion.div
@@ -49,14 +100,24 @@ export const Login = () => {
           variants={fadeUpItem}
         >
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-            <Link to="/order_menu" className="btn login-btn w-100 text-decoration-none">
+            <button
+              type="button"
+              className={`btn login-btn w-100 text-decoration-none ${!canProceed ? 'is-blocked' : ''}`}
+              aria-disabled={!canProceed}
+              onClick={() => goTo('/order_menu')}
+            >
               View Menu
-            </Link>
+            </button>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-            <Link to="/pay_bill" className="btn login-btn w-100 text-decoration-none">
+            <button
+              type="button"
+              className={`btn login-btn w-100 text-decoration-none ${!canProceed ? 'is-blocked' : ''}`}
+              aria-disabled={!canProceed}
+              onClick={() => goTo('/pay_bill')}
+            >
               Pay the Bill
-            </Link>
+            </button>
           </motion.div>
         </motion.div>
 
