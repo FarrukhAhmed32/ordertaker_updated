@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import logo from '../assets/img/logo.png'
@@ -12,8 +12,15 @@ export const Login = () => {
   const [phone, setPhone] = useState(contactNo || '')
   const [touched, setTouched] = useState(false)
   const [apiError, setApiError] = useState('')
+  const [isActionLocked, setIsActionLocked] = useState(false)
   const phoneDigits = phone.replace(/\D/g, '')
   const canProceed = phoneDigits.length >= 10
+  const isBlocked = !canProceed || isActionLocked
+
+  useEffect(() => {
+    // Warm token + menu in background for faster first navigation.
+    ensureSession({ contactNo: contactNo || undefined }).catch(() => {})
+  }, [ensureSession, contactNo])
 
   const persistContact = () => {
     setContactInfo(phoneDigits, customerName || 'Walkin Guest')
@@ -29,6 +36,7 @@ export const Login = () => {
     setTouched(true)
     setApiError('')
     if (!canProceed) return
+    setIsActionLocked(true)
     persistContact()
     if (path === '/order_menu') {
       try {
@@ -39,6 +47,7 @@ export const Login = () => {
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Could not load menu'
         setApiError(message)
+        setIsActionLocked(false)
         return
       }
     }
@@ -102,9 +111,10 @@ export const Login = () => {
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
             <button
               type="button"
-              className={`btn login-btn w-100 text-decoration-none ${!canProceed ? 'is-blocked' : ''}`}
-              aria-disabled={!canProceed}
+              className={`btn login-btn w-100 text-decoration-none ${isBlocked ? 'is-blocked' : ''}`}
+              aria-disabled={isBlocked}
               onClick={() => goTo('/order_menu')}
+              disabled={isActionLocked}
             >
               View Menu
             </button>
@@ -112,9 +122,10 @@ export const Login = () => {
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
             <button
               type="button"
-              className={`btn login-btn w-100 text-decoration-none ${!canProceed ? 'is-blocked' : ''}`}
-              aria-disabled={!canProceed}
+              className={`btn login-btn w-100 text-decoration-none ${isBlocked ? 'is-blocked' : ''}`}
+              aria-disabled={isBlocked}
               onClick={() => goTo('/pay_bill')}
+              disabled={isActionLocked}
             >
               Pay the Bill
             </button>
