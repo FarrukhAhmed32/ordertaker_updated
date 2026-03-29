@@ -267,41 +267,47 @@ export const Product = () => {
               exit="hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="modal-body p-4 pb-5">
+              <div className="modal-body p-0 modifier-modal-body">
+                <div className="p-4 pb-0">
                 <div className="mx-auto rounded-pill bg-secondary bg-opacity-10 mb-3" style={{ width: 40, height: 5 }} />
                 <h3 id="modifier-modal-title" className="modal-title fw-bold mb-3">
                   Select Modifiers
                 </h3>
                 {modifierSets.length === 0 && <p className="text-secondary small mb-4">No modifiers found for this item.</p>}
-                {modifierSets.map((set) => (
-                  <div key={set.id} className="mb-4">
-                    <p className="mb-1 fw-semibold">{set.name}</p>
-                    <p className="small text-secondary mb-2">{set.max > 0 ? `Select up to ${set.max}` : 'Select as needed'}</p>
-                    {(set.options || []).map((option) => {
-                      const qty = selectedModifiers[option.variation_id]?.quantity || 0;
-                      return (
-                        <div key={option.variation_id} className="d-flex align-items-center justify-content-between py-2 border-bottom">
-                          <div>
-                            <div className="fw-medium">{option.name}</div>
-                            <div className="small text-secondary">+Rs.{option.price}</div>
+                <div className="modifier-list-scroll pb-4">
+                  {modifierSets.map((set) => (
+                    <div key={set.id} className="mb-4">
+                      <p className="mb-1 fw-semibold modifier-set-heading">{set.name}</p>
+                      <p className="small text-secondary mb-2">{set.max > 0 ? `Select up to ${set.max}` : 'Select as needed'}</p>
+                      {(set.options || []).map((option) => {
+                        const qty = selectedModifiers[option.variation_id]?.quantity || 0;
+                        return (
+                          <div key={option.variation_id} className="d-flex align-items-center justify-content-between py-2 border-bottom">
+                            <div className="pe-2">
+                              <div className="fw-medium">{option.name}</div>
+                              <div className="small text-secondary">+Rs.{option.price}</div>
+                            </div>
+                            <div className="qty-btn py-2 px-3">
+                              <button type="button" onClick={() => setModifierQuantity(option, qty - 1)}>
+                                -
+                              </button>
+                              <span className="qty-number">{qty}</span>
+                              <button type="button" onClick={() => setModifierQuantity(option, qty + 1)}>
+                                +
+                              </button>
+                            </div>
                           </div>
-                          <div className="qty-btn py-2 px-3">
-                            <button type="button" onClick={() => setModifierQuantity(option, qty - 1)}>
-                              -
-                            </button>
-                            <span className="qty-number">{qty}</span>
-                            <button type="button" onClick={() => setModifierQuantity(option, qty + 1)}>
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-                <button type="button" className="modal-btn text-center py-3 fs-5" onClick={() => setIsModifierModalOpen(false)}>
-                  Done
-                </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                </div>
+                <div className="modifier-modal-footer p-3 pt-2">
+                  <button type="button" className="modal-btn text-center py-3 fs-5 mt-0" onClick={() => setIsModifierModalOpen(false)}>
+                    Done
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

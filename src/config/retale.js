@@ -31,6 +31,10 @@ export function retaleAssetUrl(relativePath) {
 export function productImageUrl(filename) {
   if (!filename) return null;
   if (/^https?:\/\//i.test(filename)) return filename;
-  const name = String(filename).replace(/\\/g, '/').split('/').pop();
-  return retaleUrl(`/uploads/media/${encodeURIComponent(name)}`);
+  const normalized = String(filename).replace(/\\/g, '/');
+  if (normalized.startsWith('/uploads/')) return retaleUrl(normalized);
+  if (normalized.startsWith('uploads/')) return retaleUrl(`/${normalized}`);
+  const name = normalized.split('/').pop();
+  // Third-party menu API sends product image as filename; assets live under /uploads/img.
+  return retaleUrl(`/uploads/img/${encodeURIComponent(name)}`);
 }
