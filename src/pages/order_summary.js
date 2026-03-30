@@ -17,14 +17,6 @@ function toNumber(value, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function buildOrderUrl(transactionId, businessId) {
-  if (transactionId == null) return '';
-  const origin = window.location.origin;
-  const params = new URLSearchParams({ transaction_id: String(transactionId) });
-  if (businessId != null) params.set('business_id', String(businessId));
-  return `${origin}/react/order_summary?${params.toString()}`;
-}
-
 function mapCartLineToDraftItem(line) {
   return {
     variation_id: line.variation_id,
@@ -134,7 +126,6 @@ export const OrderSummary = () => {
   const query = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const requestedTransactionId = query.get('transaction_id');
   const requestedBusinessId = query.get('business_id');
-  const activeBusinessId = toNumber(session?.businessId || requestedBusinessId || null, null);
 
   useEffect(() => {
     let ignore = false;
@@ -252,7 +243,7 @@ export const OrderSummary = () => {
   const tax = Number.isFinite(totals.tax) ? totals.tax : 0;
   const total = Number.isFinite(totals.total) ? totals.total : 0;
   const hasCartItems = items.length > 0;
-  const orderUrl = lastPlaced?.transactionId != null ? buildOrderUrl(lastPlaced.transactionId, activeBusinessId) : '';
+  const qrValue = lastPlaced?.transactionId != null ? String(lastPlaced.transactionId) : '';
 
   const detail = lastPlaced?.detail || null;
   const detailLines = Array.isArray(detail?.lines) ? detail.lines : [];
@@ -490,13 +481,13 @@ export const OrderSummary = () => {
           <div className="card border-0 shadow-sm product-order-summary-card">
             <div className="card-body">
 
-            {orderUrl && (
+            {qrValue && (
                 <details className="order-section" open>
                   <summary className="order-section-summary">Scan to Open Order</summary>
                   <div className="order-section-body">
                     <div className="d-flex flex-column align-items-center gap-3">
                       <div className="p-2 bg-white border rounded-3">
-                        <QRCodeSVG value={orderUrl} size={180} includeMargin level="H" />
+                        <QRCodeSVG value={qrValue} size={180} includeMargin level="H" />
                       </div>
                     </div>
                   </div>
