@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import backIcon from '../assets/img/back.png'
 import searchIcon from '../assets/img/search.png'
 import logo from '../assets/img/logo.png'
-import placeholderImg from '../assets/img/product-1.png'
+// import placeholderImg from '../assets/img/product-1.png'
 import { useSession } from '../context/SessionContext'
 import { useCart } from '../context/CartContext'
 import { fadeUpItem, staggerContainer } from '../motion/variants'
@@ -202,7 +202,7 @@ export const OrderMenu = () => {
                       }
                     }}
                   >
-                    <img
+                    {/* <img
                       src={item.image || placeholderImg}
                       alt={item.name}
                       className="img-fluid mb-2"
@@ -211,7 +211,10 @@ export const OrderMenu = () => {
                         e.target.onerror = null
                         e.target.src = placeholderImg
                       }}
-                    />
+                    /> */}
+                    <div className="menu-item-no-image mb-2 d-flex align-items-center justify-content-center">
+  <span className="text-muted small">No Image</span>
+</div>
                     <h5 className="item-title">{item.name}</h5>
                     <p className="item-description">{item.description || item.categoryName}</p>
                     <p className="item-price mb-0">{item.price} PKR</p>
@@ -235,7 +238,7 @@ export const OrderMenu = () => {
         </AnimatePresence>
       </div>
 
-      <div className="bottom-cart-button">
+      {/* <div className="bottom-cart-button">
         <motion.button
           type="button"
           className="btn btn-cart w-100 py-3"
@@ -245,7 +248,7 @@ export const OrderMenu = () => {
         >
           {totals.count > 0 ? `View Cart (${totals.count})` : 'View Cart'}
         </motion.button>
-      </div>
+      </div> */}
     </>
   )
 }
