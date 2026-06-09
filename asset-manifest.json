@@ -1,18 +1,18 @@
 {
   "files": {
     "main.css": "/ordertaker_updated/static/css/main.1369ee2d.css",
-    "main.js": "/ordertaker_updated/static/js/main.8e86c727.js",
+    "main.js": "/ordertaker_updated/static/js/main.e1ae1954.js",
     "static/js/453.57053bef.chunk.js": "/ordertaker_updated/static/js/453.57053bef.chunk.js",
     "static/media/menu_banner.png": "/ordertaker_updated/static/media/menu_banner.f02ab5bf6c108427dd80.png",
     "static/media/logo.png": "/ordertaker_updated/static/media/logo.63638e8cd4a3e98b5c81.png",
     "static/media/product-1.png": "/ordertaker_updated/static/media/product-1.6b0f916356d3acfa8fe3.png",
     "index.html": "/ordertaker_updated/index.html",
     "main.1369ee2d.css.map": "/ordertaker_updated/static/css/main.1369ee2d.css.map",
-    "main.8e86c727.js.map": "/ordertaker_updated/static/js/main.8e86c727.js.map",
+    "main.e1ae1954.js.map": "/ordertaker_updated/static/js/main.e1ae1954.js.map",
     "453.57053bef.chunk.js.map": "/ordertaker_updated/static/js/453.57053bef.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.1369ee2d.css",
-    "static/js/main.8e86c727.js"
+    "static/js/main.e1ae1954.js"
   ]
 }
