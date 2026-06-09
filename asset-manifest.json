@@ -1,18 +1,18 @@
 {
   "files": {
-    "main.css": "/qrordertaking/static/css/main.f488b9a3.css",
-    "main.js": "/qrordertaking/static/js/main.0ef10d57.js",
-    "static/js/453.57053bef.chunk.js": "/qrordertaking/static/js/453.57053bef.chunk.js",
-    "static/media/menu_banner.png": "/qrordertaking/static/media/menu_banner.f02ab5bf6c108427dd80.png",
-    "static/media/logo.png": "/qrordertaking/static/media/logo.63638e8cd4a3e98b5c81.png",
-    "static/media/product-1.png": "/qrordertaking/static/media/product-1.6b0f916356d3acfa8fe3.png",
-    "index.html": "/qrordertaking/index.html",
-    "main.f488b9a3.css.map": "/qrordertaking/static/css/main.f488b9a3.css.map",
-    "main.0ef10d57.js.map": "/qrordertaking/static/js/main.0ef10d57.js.map",
-    "453.57053bef.chunk.js.map": "/qrordertaking/static/js/453.57053bef.chunk.js.map"
+    "main.css": "/ordertaker_updated/static/css/main.1369ee2d.css",
+    "main.js": "/ordertaker_updated/static/js/main.8e86c727.js",
+    "static/js/453.57053bef.chunk.js": "/ordertaker_updated/static/js/453.57053bef.chunk.js",
+    "static/media/menu_banner.png": "/ordertaker_updated/static/media/menu_banner.f02ab5bf6c108427dd80.png",
+    "static/media/logo.png": "/ordertaker_updated/static/media/logo.63638e8cd4a3e98b5c81.png",
+    "static/media/product-1.png": "/ordertaker_updated/static/media/product-1.6b0f916356d3acfa8fe3.png",
+    "index.html": "/ordertaker_updated/index.html",
+    "main.1369ee2d.css.map": "/ordertaker_updated/static/css/main.1369ee2d.css.map",
+    "main.8e86c727.js.map": "/ordertaker_updated/static/js/main.8e86c727.js.map",
+    "453.57053bef.chunk.js.map": "/ordertaker_updated/static/js/453.57053bef.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.f488b9a3.css",
-    "static/js/main.0ef10d57.js"
+    "static/css/main.1369ee2d.css",
+    "static/js/main.8e86c727.js"
   ]
 }
